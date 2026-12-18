@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CNX1">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>CNX1</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  .gate { position: fixed; inset: 0; z-index: 20; background: var(--page); display: grid; place-items: center; padding: 24px; }
+  .gate[hidden] { display: none; }
+  body.locked > :not(.gate) { display: none; }
+  .gate .card { width: 100%; max-width: 380px; display: grid; gap: 14px; }
+  .gate h2 { font-size: 20px; }
+  .linkish { background: none; border: 0; color: var(--text-secondary); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+</style>
+</head>
+<body class="viz-root">
+<header class="top">
+  <div>
+    <h1>CNX1 Monitor</h1>
+    <p class="sub">iShares NASDAQ 100 UCITS ETF · London Stock Exchange · in pounds</p>
+  </div>
+  <div class="top-right">
+    <span id="chip-market" class="chip">…</span>
+    <button id="btn-refresh" class="btn" type="button">Refresh</button>
+  </div>
+</header>
+
+<main id="main">
+  <div id="errors" class="notice" hidden></div>
+
+  <section class="hero card" aria-live="polite">
+    <p class="label" id="hero-label">CNX1 price</p>
+    <p class="hero-value" id="hero-value">—</p>
+    <p class="hero-delta" id="hero-delta"></p>
+    <p class="meta" id="hero-meta"></p>
+  </section>
+
+  <section class="card signal" aria-labelledby="signal-title">
+    <div class="card-head">
+      <h2 id="signal-title">What the signs say</h2>
+      <p class="meta">Signs, not promises. You decide.</p>
+    </div>
+    <div id="gauge" class="gauge" role="img"></div>
+    <p class="signal-advice" id="signal-advice"></p>
+    <details class="why">
+      <summary>Why?</summary>
+      <ul id="signal-reasons"></ul>
+    </details>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+
+  <div class="filters" role="group" aria-label="Time range for the charts">
+    <span class="filters-label">Charts show:</span>
+    <button class="seg" data-range="21" type="button">1 month</button>
+    <button class="seg" data-range="63" type="button">3 months</button>
+    <button class="seg" data-range="126" type="button">6 months</button>
+    <button class="seg" data-range="260" type="button" aria-pressed="true">1 year</button>
+  </div>
+
+  <figure class="card chart-card" id="price-card">
+    <div class="card-head">
+      <h2>Price over time</h2>
+      <button class="btn small" type="button" data-table-for="price">Show as table</button>
+    </div>
+    <div class="legend" id="price-legend"></div>
+    <div class="chart" id="price-chart" tabindex="0" aria-label="Price chart. Use left and right arrow keys to move through the days."></div>
+    <div class="table-wrap" id="price-table" hidden></div>
+    <figcaption class="meta">Daily closing prices from Yahoo Finance. Today uses the live price. The averages smooth out the ups and downs: price under the line means cheaper than usual lately.</figcaption>
+  </figure>
+
+  <figure class="card chart-card" id="rsi-card">
+    <div class="card-head">
+      <h2>RSI (how fast it moved)</h2>
+    </div>
+    <div class="chart" id="rsi-chart" tabindex="0" aria-label="RSI chart"></div>
+    <figcaption class="meta">Under 30 means it fell a lot, fast (often near a dip's bottom). Over 70 means it rose a lot, fast (often cools off).</figcaption>
+  </figure>
+
+  <section class="card" aria-labelledby="ind-title">
+    <div class="card-head"><h2 id="ind-title">The numbers behind the signs</h2></div>
+    <div class="tiles" id="indicators"></div>
+  </section>
+
+  <section class="card" aria-labelledby="us-title">
+    <div class="card-head">
+      <h2 id="us-title">US markets right now</h2>
+      <p class="meta">CNX1 follows the US Nasdaq 100. When London is closed, this hints at tomorrow.</p>
+    </div>
+    <div class="tiles" id="markets"></div>
+  </section>
+
+  <section class="card" aria-labelledby="sim-title">
+    <div class="card-head">
+      <h2 id="sim-title">What if I buy?</h2>
+      <p class="meta">See how buying more would change your average price. Trading 212 lets you buy part of a share.</p>
+    </div>
+    <div class="sim">
+      <label class="field">
+        <span>Amount to spend (£)</span>
+        <input id="sim-amount" type="number" min="0" step="10" inputmode="decimal">
+        <input id="sim-slider" type="range" min="0" step="1" aria-label="Amount to spend">
+      </label>
+      <label class="field">
+        <span>Price per share (£)</span>
+        <input id="sim-price" type="number" min="0" step="1" inputmode="decimal">
+        <small class="meta">Starts at today's price. Change it to try "what if it drops to…".</small>
+      </label>
+      <div class="sim-out" id="sim-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="acc-title">
+    <div class="card-head"><h2 id="acc-title">Is the price up to date?</h2></div>
+    <div id="accuracy"></div>
+  </section>
+
+  <section class="card" aria-labelledby="alerts-title">
+    <div class="card-head"><h2 id="alerts-title">Latest alerts</h2></div>
+    <div id="alerts"><p class="meta">Loading…</p></div>
+  </section>
+  <section class="card" aria-labelledby="news-title">
+    <div class="card-head">
+      <h2 id="news-title">Market news</h2>
+      <p class="meta">Headlines that can move the Nasdaq 100, most important first.</p>
+    </div>
+    <ul class="news" id="news"><li class="meta">Loading…</li></ul>
+  </section>
+
+</main>
+
+<footer class="foot meta">
+  This app shows signs from past prices. It can't see the future and it isn't financial advice.
+  Prices can keep falling after a dip, or keep rising after a peak. Only invest money you can leave alone for years.
+  <p style="margin-top:12px"><button class="linkish" type="button" id="btn-forget">Forget my password on this phone</button></p>
+</footer>
+
+<div class="gate" id="gate" hidden>
+  <form class="card" id="gate-form" autocomplete="on">
+    <h2>🔒 CNX1 Monitor</h2>
+    <p>Type your dashboard password. You only need to do this once on this phone.</p>
+    <input type="text" name="username" value="CNX1 Monitor" autocomplete="username" hidden>
+    <label class="field"><span>Password</span>
+      <input id="gate-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    </label>
+    <p class="form-msg" id="gate-msg" role="status"></p>
+    <button class="btn primary" type="submit">Open my dashboard</button>
+  </form>
+</div>
+
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+<script src="vault.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
